@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>منصة الكسب والترويج USDT</title>
-    <script src="https://telegram.org/js/sad.min.js"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         * { box-sizing: border-box; }
         body { font-family: system-ui, -apple-system, sans-serif; background: #090d16; color: #f8fafc; margin: 0; padding: 14px; padding-bottom: 80px; }
@@ -16,6 +16,7 @@
         
         .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #111827; border-top: 1px solid #1f2937; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px; z-index: 100; }
         .nav-item { background: none; border: none; color: #64748b; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; cursor: pointer; padding: 6px 2px; border-radius: 8px; }
+        .nav-item span { pointer-events: none; }
         .nav-item span.icon { font-size: 18px; }
         .nav-item.active { color: #22c55e; background: rgba(34, 197, 94, 0.1); }
 
@@ -77,6 +78,7 @@
             <div id="tasks-list">جاري تحميل المهام...</div>
         </div>
     </div>
+
     <!-- 2. تبويب الإحالة -->
     <div id="tab-ref" class="tab-content">
         <div class="card">
@@ -96,7 +98,6 @@
             <div id="referrals-list">لا يوجد أصدقاء مدعوون بعد.</div>
         </div>
     </div>
-
     <!-- 3. تبويب الترويج -->
     <div id="tab-promo" class="tab-content">
         <div class="card">
@@ -213,12 +214,22 @@
             <span>المحفظة</span>
         </button>
     </nav>
+
     <script>
-        const tg = window.Telegram.WebApp;
-        tg.expand();
-        const userId = tg.initDataUnsafe?.user?.id || 123456;
-        const userName = tg.initDataUnsafe?.user?.first_name || "مستخدم";
+        const tg = window.Telegram?.WebApp;
+        if (tg) tg.expand();
+
+        const userId = tg?.initDataUnsafe?.user?.id || 123456;
+        const userName = tg?.initDataUnsafe?.user?.first_name || "مستخدم";
         let currentProofTaskId = null;
+
+        function notify(msg) {
+            if (tg && tg.showAlert) {
+                tg.showAlert(msg);
+            } else {
+                alert(msg);
+            }
+        }
 
         function switchTab(tabId, btn) {
             document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
@@ -236,7 +247,7 @@
 
         function copyText(elId) {
             navigator.clipboard.writeText(document.getElementById(elId).innerText);
-            tg.showAlert("✅ تم النسخ بنجاح!");
+            notify("✅ تم النسخ بنجاح!");
         }
 
         function updatePromoPricing() {
@@ -259,59 +270,62 @@
         }
 
         async function loadData() {
-            const res = await fetch(`/api/init/${userId}?name=${encodeURIComponent(userName)}`);
-            const data = await res.json();
+            try {
+                const res = await fetch(`/api/init/${userId}?name=${encodeURIComponent(userName)}`);
+                const data = await res.json();
 
-            document.getElementById("bal").innerText = data.balance.toFixed(3);
-            document.getElementById("wd-avail").innerText = data.balance.toFixed(3);
-            document.getElementById("ad-bal").innerText = data.ad_balance.toFixed(3);
-            document.getElementById("ads-count").innerText = data.ads_watched;
-            document.getElementById("ref-count").innerText = data.ref_count;
-            document.getElementById("ref-link").innerText = data.ref_link;
-            document.getElementById("bot-user").innerText = "@" + data.bot_username;
-            document.getElementById("ton-addr").innerText = data.ton_address;
-            document.getElementById("cw-id").innerText = data.cwallet_id;
+                document.getElementById("bal").innerText = data.balance.toFixed(3);
+                document.getElementById("wd-avail").innerText = data.balance.toFixed(3);
+                document.getElementById("ad-bal").innerText = data.ad_balance.toFixed(3);
+                document.getElementById("ads-count").innerText = data.ads_watched;
+                document.getElementById("ref-count").innerText = data.ref_count;
+                document.getElementById("ref-link").innerText = data.ref_link;
+                document.getElementById("bot-user").innerText = "@" + data.bot_username;
+                document.getElementById("ton-addr").innerText = data.ton_address;
+                document.getElementById("cw-id").innerText = data.cwallet_id;
 
-            const list = document.getElementById("tasks-list");
-            list.innerHTML = data.tasks.length ? "" : "<p style='color:#64748b; font-size:13px;'>لا توجد مهام متاحة حالياً.</p>";
-            data.tasks.forEach(t => {
-                const badge = t.type === "telegram" ? "📢 تيليجرام" : "📸 لقطة شاشة";
-                list.innerHTML += `
-                    <div class="task-item">
-                        <div>
-                            <span class="badge">${badge}</span>
-                            <div style="margin-top:5px; font-weight:700; font-size:14px;">${t.title}</div>
-                            <div style="color:#22c55e; font-size:12.5px; margin-top:2px;">+$${t.reward} <span style="color:#64748b;">(متبقي: ${t.qty})</span></div>
-                        </div>
-                        <button class="btn" ${t.done ? "disabled" : ""} onclick="handleTask(${t.id}, '${t.type}', '${t.link}', this)">
-                            ${t.done ? "تم ✓" : "تنفيذ"}
-                        </button>
-                    </div>
-                `;
-            });
-
-            const refList = document.getElementById("referrals-list");
-            if (!data.referrals_list || data.referrals_list.length === 0) {
-                refList.innerHTML = "<p style='color:#64748b; font-size:13px;'>لم تقم بدعوة أي صديق بعد.</p>";
-            } else {
-                refList.innerHTML = "";
-                data.referrals_list.forEach(r => {
-                    const statusBadge = r.rewarded 
-                        ? `<span style="color:#22c55e; font-weight:bold;">✅ مكتملة (+0.01$)</span>` 
-                        : `<span style="color:#eab308;">⏳ ${r.ads}/10 إعلانات</span>`;
-                    refList.innerHTML += `
-                        <div class="ref-row">
-                            <span>👤 <b>${r.name}</b></span>
-                            ${statusBadge}
+                const list = document.getElementById("tasks-list");
+                list.innerHTML = data.tasks.length ? "" : "<p style='color:#64748b; font-size:13px;'>لا توجد مهام متاحة حالياً.</p>";
+                data.tasks.forEach(t => {
+                    const badge = t.type === "telegram" ? "📢 تيليجرام" : "📸 لقطة شاشة";
+                    list.innerHTML += `
+                        <div class="task-item">
+                            <div>
+                                <span class="badge">${badge}</span>
+                                <div style="margin-top:5px; font-weight:700; font-size:14px;">${t.title}</div>
+                                <div style="color:#22c55e; font-size:12.5px; margin-top:2px;">+$${t.reward} <span style="color:#64748b;">(متبقي: ${t.qty})</span></div>
+                            </div>
+                            <button class="btn" ${t.done ? "disabled" : ""} onclick="handleTask(${t.id}, '${t.type}', '${t.link}', this)">
+                                ${t.done ? "تم ✓" : "تنفيذ"}
+                            </button>
                         </div>
                     `;
                 });
+
+                const refList = document.getElementById("referrals-list");
+                if (!data.referrals_list || data.referrals_list.length === 0) {
+                    refList.innerHTML = "<p style='color:#64748b; font-size:13px;'>لم تقم بدعوة أي صديق بعد.</p>";
+                } else {
+                    refList.innerHTML = "";
+                    data.referrals_list.forEach(r => {
+                        const statusBadge = r.rewarded 
+                            ? '<span style="color:#22c55e; font-weight:bold;">✅ مكتملة (+0.01$)</span>' 
+                            : '<span style="color:#eab308;">⏳ ' + r.ads + '/10 إعلانات</span>';
+                        refList.innerHTML += '<div class="ref-row"><span>👤 <b>' + r.name + '</b></span>' + statusBadge + '</div>';
+                    });
+                }
+            } catch (err) {
+                document.getElementById("tasks-list").innerHTML = "<p style='color:#ef4444; font-size:13px;'>تعذر الاتصال بالسيرفر، تأكد من تشغيل الباك إند.</p>";
             }
         }
 
         function handleTask(taskId, type, link, btn) {
             if (btn.dataset.step !== "2") {
-                link.includes("t.me") ? tg.openTelegramLink(link) : tg.openLink(link);
+                if (tg) {
+                    link.includes("t.me") ? tg.openTelegramLink(link) : tg.openLink(link);
+                } else {
+                    window.open(link, "_blank");
+                }
                 btn.dataset.step = "2";
                 btn.innerText = type === "telegram" ? "تحقق ✓" : "رفع صورة 📸";
                 btn.style.background = "#eab308";
@@ -335,10 +349,10 @@
             const res = await fetch("/api/verify_tg_task", { method: "POST", body: fd });
             const data = await res.json();
             if (res.ok) {
-                tg.showAlert("✅ تم التحقق وإضافة 0.002$ لرصيدك!");
+                notify("✅ تم التحقق وإضافة 0.002$ لرصيدك!");
                 loadData();
             } else {
-                tg.showAlert("❌ " + data.detail);
+                notify("❌ " + data.detail);
                 btn.disabled = false;
                 btn.innerText = "تحقق ✓";
             }
@@ -353,14 +367,14 @@
             fd.append("task_id", currentProofTaskId);
             fd.append("file", fileInput.files[0]);
 
-            tg.showAlert("⏳ جاري رفع لقطة الشاشة...");
+            notify("⏳ جاري رفع لقطة الشاشة...");
             const res = await fetch("/api/submit_screenshot", { method: "POST", body: fd });
             const data = await res.json();
             if (res.ok) {
-                tg.showAlert("✅ تم إرسال الإثبات! ستُضاف 0.005$ فور المراجعة.");
+                notify("✅ تم إرسال الإثبات! ستُضاف 0.005$ فور المراجعة.");
                 loadData();
             } else {
-                tg.showAlert("❌ " + data.detail);
+                notify("❌ " + data.detail);
             }
             fileInput.value = "";
         }
@@ -369,12 +383,12 @@
             const btn = document.getElementById("watch-btn");
             btn.disabled = true;
             let sec = 5;
-            btn.innerText = `⏳ يرجى الانتظار ${sec} ثوانٍ...`;
+            btn.innerText = "⏳ يرجى الانتظار " + sec + " ثوانٍ...";
 
             const timer = setInterval(async () => {
                 sec--;
                 if (sec > 0) {
-                    btn.innerText = `⏳ يرجى الانتظار ${sec} ثوانٍ...`;
+                    btn.innerText = "⏳ يرجى الانتظار " + sec + " ثوانٍ...";
                 } else {
                     clearInterval(timer);
                     const fd = new FormData();
@@ -399,12 +413,12 @@
             const res = await fetch("/api/create_task", { method: "POST", body: fd });
             const data = await res.json();
             if (res.ok) {
-                tg.showAlert("✅ تم نشر حملتك الترويجية بنجاح!");
+                notify("✅ تم نشر حملتك الترويجية بنجاح!");
                 document.getElementById("t-title").value = "";
                 document.getElementById("t-link").value = "";
                 loadData();
             } else {
-                tg.showAlert(data.detail);
+                notify(data.detail);
             }
         }
 
@@ -418,16 +432,13 @@
             const res = await fetch("/api/deposit", { method: "POST", body: fd });
             const data = await res.json();
             if (res.ok) {
-                tg.showAlert("✅ تم إرسال طلب الإيداع للإدارة!");
+                notify("✅ تم إرسال طلب الإيداع للإدارة!");
                 document.getElementById("dep-tx").value = "";
             } else {
-                tg.showAlert("❌ " + data.detail);
+                notify("❌ " + data.detail);
             }
         }
 
-        async function submitWithdraw() {
-            const fd = new FormData();
-            fd.append("user_id", userId);
         async function submitWithdraw() {
             const fd = new FormData();
             fd.append("user_id", userId);
@@ -438,11 +449,11 @@
             const res = await fetch("/api/withdraw", { method: "POST", body: fd });
             const data = await res.json();
             if (res.ok) {
-                tg.showAlert("✅ تم إرسال طلب السحب للإدارة!");
+                notify("✅ تم إرسال طلب السحب للإدارة!");
                 document.getElementById("wd-amount").value = "";
                 loadData();
             } else {
-                tg.showAlert("❌ " + data.detail);
+                notify("❌ " + data.detail);
             }
         }
 
