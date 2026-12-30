@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة الكسب والترويج USDT</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: system-ui, -apple-system, sans-serif; background: #090d16; color: #f8fafc; margin: 0; padding: 14px; padding-bottom: 80px; }
+        
+        .top-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+        .bal-card { background: linear-gradient(145deg, #162032, #0f172a); border: 1px solid #1e293b; border-radius: 14px; padding: 12px; text-align: center; }
+        .bal-title { font-size: 12px; color: #94a3b8; }
+        .bal-amount { font-size: 20px; font-weight: 800; color: #22c55e; margin-top: 4px; }
+        
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #111827; border-top: 1px solid #1f2937; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px; z-index: 100; }
+        .nav-item { background: none; border: none; color: #64748b; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; cursor: pointer; padding: 6px 2px; border-radius: 8px; }
+        .nav-item span.icon { font-size: 18px; }
+        .nav-item.active { color: #22c55e; background: rgba(34, 197, 94, 0.1); }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.2s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: #131c2e; border: 1px solid #1e293b; border-radius: 14px; padding: 15px; margin-bottom: 12px; }
+        .card h3 { margin: 0 0 10px 0; font-size: 16px; color: #f1f5f9; }
+        
+        .btn { background: #22c55e; color: #052e16; border: none; padding: 10px 14px; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; transition: 0.2s; }
+        .btn:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
+        .btn-blue { background: #3b82f6; color: #fff; }
+
+        .task-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #1e293b; gap: 10px; }
+        .task-item:last-child { border-bottom: none; padding-bottom: 0; }
+        .badge { font-size: 11px; padding: 2px 8px; border-radius: 6px; background: #1e293b; color: #38bdf8; font-weight: 600; }
+
+        input, select { width: 100%; padding: 11px; margin: 6px 0 12px 0; border-radius: 10px; border: 1px solid #334155; background: #090d16; color: #fff; font-size: 14px; }
+        label { font-size: 13px; color: #cbd5e1; font-weight: 600; }
+        
+        .alert-warn { background: rgba(234, 179, 8, 0.12); border: 1px solid #eab308; color: #fef08a; padding: 10px; border-radius: 10px; font-size: 12.5px; margin-bottom: 12px; line-height: 1.5; }
+        .copy-box { background: #090d16; padding: 10px; border-radius: 10px; font-size: 12px; word-break: break-all; color: #38bdf8; border: 1px dashed #334155; margin: 6px 0 10px 0; }
+        
+        .ref-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #1e293b; font-size: 13px; }
+        .ref-row:last-child { border-bottom: none; }
+
+        .sub-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+        .sub-tabs button { padding: 10px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; font-weight: bold; cursor: pointer; }
+        .sub-tabs button.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <div class="bal-card">
+            <div class="bal-title">💰 رصيد الكسب (للسحب)</div>
+            <div class="bal-amount">$<span id="bal">0.000</span></div>
+        </div>
+        <div class="bal-card">
+            <div class="bal-title">📢 رصيد الترويج (للإعلانات)</div>
+            <div class="bal-amount" style="color:#38bdf8;">$<span id="ad-bal">0.000</span></div>
+        </div>
+    </div>
+
+    <!-- 1. تبويب الكسب -->
+    <div id="tab-earn" class="tab-content active">
+        <div class="card" style="background: linear-gradient(135deg, #131c2e 0%, #172554 100%);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3 style="margin:0;">📺 مشاهدة الإعلانات</h3>
+                <span class="badge">شاهدت: <b id="ads-count">0</b> إعلان</span>
+            </div>
+            <p style="font-size:12.5px; color:#cbd5e1; margin:0 0 12px 0;">شاهد الإعلان لمدة 5 ثوانٍ واحصل على <b>0.001$</b> فوري في رصيدك.</p>
+            <button id="watch-btn" class="btn" style="width:100%;" onclick="watchAd()">▶️ مشاهدة إعلان الآن (+0.001$)</button>
+        </div>
+
+        <div class="card">
+            <h3>📋 المهام المتاحة</h3>
+            <div id="tasks-list">جاري تحميل المهام...</div>
+        </div>
+    </div>
+
+    <!-- 2. تبويب الإحالة -->
+    <div id="tab-ref" class="tab-content">
+        <div class="card">
+            <h3>👥 رابط الدعوة الخاص بك</h3>
+            <p style="font-size:13px; color:#cbd5e1; margin-top:0; line-height:1.5;">
+                اربح <b style="color:#22c55e;">0.01$ USDT</b> تُضاف تلقائياً لرصيدك فور قيام صديقك المدعو بمشاهدة <b>10 إعلانات</b>!
+            </p>
+            <div class="copy-box" id="ref-link">...</div>
+            <button class="btn btn-blue" style="width:100%;" onclick="copyText('ref-link')">📋 نسخ رابط الإحالة</button>
+        </div>
+
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3 style="margin:0;">📜 قائمة إحالاتك</h3>
+                <span class="badge">العدد: <b id="ref-count">0</b></span>
+            </div>
+            <div id="referrals-list">لا يوجد أصدقاء مدعوون بعد.</div>
+        </div>
+    </div>
+
+    <!-- 3. تبويب الترويج -->
+    <div id="tab-promo" class="tab-content">
+        <div class="card">
+            <h3>📢 إنشاء حملة ترويجية جديدة</h3>
+            
+            <label>اختر نوع الحملة:</label>
+            <select id="t-type" onchange="updatePromoPricing()">
+                <option value="telegram">📢 اشتراك قناة تيليجرام (0.30$ لكل 100 مشترك)</option>
+                <option value="screenshot">📸 مهمة خارجية بلقطة شاشة (1.00$ لكل 100 منفذ)</option>
+            </select>
+
+            <div id="tg-admin-notice" class="alert-warn">
+                ⚠️ <b>تنبيه هام للمروج:</b> يجب إضافة البوت (<b id="bot-user">@bot</b>) كـ <b>مشرف (Admin)</b> في قناتك قبل إنشاء الحملة ليتمكن النظام من التحقق التلقائي من المشتركين.
+            </div>
+
+            <label>عنوان المهمة:</label>
+            <input type="text" id="t-title" placeholder="مثال: اشترك في قناة التوصيات">
+
+            <div id="channel-input-box">
+                <label>معرّف القناة (Username):</label>
+                <input type="text" id="t-channel" placeholder="@YourChannel">
+            </div>
+
+            <label>الرابط المطلوب:</label>
+            <input type="text" id="t-link" placeholder="https://t.me">
+
+            <label>عدد المشتركين / المنفذين المطلوب (الحد الأدنى 10):</label>
+            <input type="number" id="t-qty" value="100" min="10" step="10" oninput="updatePromoPricing()">
+
+            <div style="background:#090d16; padding:12px; border-radius:10px; border:1px solid #1e293b; margin-bottom:12px; font-size:13px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                    <span style="color:#94a3b8;">سعر الباقة:</span>
+                    <b id="rate-label" style="color:#cbd5e1;">0.30$ لكل 100 مشترك</b>
+                </div>
+                <div style="display:flex; justify-content:space-between;">
+                    <span style="color:#94a3b8;">التكلفة الإجمالية:</span>
+                    <b style="color:#38bdf8; font-size:15px;">$<span id="total-cost">0.30</span></b>
+                </div>
+            </div>
+
+            <button class="btn" style="width:100%;" onclick="createTask()">🚀 نشر الحملة الآن</button>
+        </div>
+    </div>
+
+    <!-- 4. تبويب المحفظة -->
+    <div id="tab-wallet" class="tab-content">
+        <div class="sub-tabs">
+            <button id="btn-sub-wd" class="active" onclick="switchWalletMode('wd')">💸 سحب الأرباح</button>
+            <button id="btn-sub-dep" onclick="switchWalletMode('dep')">💳 إيداع للترويج</button>
+        </div>
+
+        <div id="wallet-wd" class="card">
+            <h3>💸 سحب الرصيد المتاح ($<span id="wd-avail">0.000</span>)</h3>
+            <label>اختر شبكة / محفظة السحب:</label>
+            <select id="wd-method" onchange="updateWdHint()">
+                <option value="Cwallet">Cwallet ID (بدون رسوم - الحد الأدنى 0.10$)</option>
+                <option value="USDT-TON">USDT شبكة TON / Tonkeeper (الحد الأدنى 1.00$)</option>
+            </select>
+
+            <label id="wd-addr-label">رقم حساب Cwallet ID:</label>
+            <input type="text" id="wd-address" placeholder="أدخل Cwallet ID الخاص بك">
+
+            <label>المبلغ المراد سحبه ($):</label>
+            <input type="number" id="wd-amount" placeholder="0.1" step="0.01">
+
+            <button class="btn" style="width:100%;" onclick="submitWithdraw()">💸 تأكيد طلب السحب</button>
+        </div>
+
+        <div id="wallet-dep" class="card" style="display:none;">
+            <h3>💳 شحن رصيد الترويج (الإعلانات)</h3>
+            <p style="font-size:12.5px; color:#94a3b8; margin-top:0;">حوّل المبلغ إلى أحد العناوين التالية ثم أرسل رقم العملية (TxID):</p>
+
+            <label>1️⃣ محفظة Cwallet ID (تحويل فوري بدون رسوم):</label>
+            <div class="copy-box" id="cw-id">...</div>
+    <input type="file" id="proof-file" accept="image/*" style="display:none;" onchange="uploadScreenshot()">
+
+    <nav class="bottom-nav">
+        <button class="nav-item active" onclick="switchTab('tab-earn', this)">
+            <span class="icon">🏠</span>
+            <span>الكسب</span>
+        </button>
+        <button class="nav-item" onclick="switchTab('tab-ref', this)">
+            <span class="icon">👥</span>
+            <span>الإحالة</span>
+        </button>
+        <button class="nav-item" onclick="switchTab('tab-promo', this)">
+            <span class="icon">📢</span>
+            <span>الترويج</span>
+        </button>
+        <button class="nav-item" onclick="switchTab('tab-wallet', this)">
+            <span class="icon">👛</span>
+            <span>المحفظة</span>
+        </button>
+    </nav>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        const userId = tg.initDataUnsafe?.user?.id || 123456;
+        const userName = tg.initDataUnsafe?.user?.first_name || "مستخدم";
+        let currentProofTaskId = null;
+
+        function switchTab(tabId, btn) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btn.classList.add('active');
+        }
+
+        function switchWalletMode(mode) {
+            document.getElementById('wallet-wd').style.display = mode === 'wd' ? 'block' : 'none';
+            document.getElementById('wallet-dep').style.display = mode === 'dep' ? 'block' : 'none';
+            document.getElementById('btn-sub-wd').classList.toggle('active', mode === 'wd');
+            document.getElementById('btn-sub-dep').classList.toggle('active', mode === 'dep');
+        }
+
+        function copyText(elId) {
+            navigator.clipboard.writeText(document.getElementById(elId).innerText);
+            tg.showAlert("✅ تم النسخ بنجاح!");
+        }
+
+        function updatePromoPricing() {
+            const type = document.getElementById("t-type").value;
+            const qty = parseInt(document.getElementById("t-qty").value) || 0;
+            const isTg = type === "telegram";
+
+            document.getElementById("tg-admin-notice").style.display = isTg ? "block" : "none";
+            document.getElementById("channel-input-box").style.display = isTg ? "block" : "none";
+
+            const unitPrice = isTg ? 0.003 : 0.01;
+            document.getElementById("rate-label").innerText = isTg ? "0.30$ لكل 100 مشترك" : "1.00$ لكل 100 منفذ";
+            document.getElementById("total-cost").innerText = (unitPrice * qty).toFixed(2);
+        }
+
+        function updateWdHint() {
+            const m = document.getElementById("wd-method").value;
+            document.getElementById("wd-addr-label").innerText = m === "Cwallet" ? "رقم حساب Cwallet ID:" : "عنوان محفظة USDT (شبكة TON):";
+            document.getElementById("wd-address").placeholder = m === "Cwallet" ? "أدخل Cwallet ID" : "UQxxxxxxxxxxxxxxxxxxxxxx";
+        }
+
+        async function loadData() {
+            const res = await fetch(`/api/init/${userId}?name=${encodeURIComponent(userName)}`);
+            const data = await res.json();
+
+            document.getElementById("bal").innerText = data.balance.toFixed(3);
+            document.getElementById("wd-avail").innerText = data.balance.toFixed(3);
+            document.getElementById("ad-bal").innerText = data.ad_balance.toFixed(3);
+            document.getElementById("ads-count").innerText = data.ads_watched;
+            document.getElementById("ref-count").innerText = data.ref_count;
+            document.getElementById("ref-link").innerText = data.ref_link;
+            document.getElementById("bot-user").innerText = "@" + data.bot_username;
+            document.getElementById("ton-addr").innerText = data.ton_address;
+            document.getElementById("cw-id").innerText = data.cwallet_id;
+
+            const list = document.getElementById("tasks-list");
+            list.innerHTML = data.tasks.length ? "" : "<p style='color:#64748b; font-size:13px;'>لا توجد مهام متاحة حالياً.</p>";
+            data.tasks.forEach(t => {
+                const badge = t.type === "telegram" ? "📢 تيليجرام" : "📸 لقطة شاشة";
+                list.innerHTML += `
+                    <div class="task-item">
+                        <div>
+                            <span class="badge">${badge}</span>
+                            <div style="margin-top:5px; font-weight:700; font-size:14px;">${t.title}</div>
+                            <div style="color:#22c55e; font-size:12.5px; margin-top:2px;">+$${t.reward} <span style="color:#64748b;">(متبقي: ${t.qty})</span></div>
+                        </div>
+                        <button class="btn" ${t.done ? "disabled" : ""} onclick="handleTask(${t.id}, '${t.type}', '${t.link}', this)">
+                            ${t.done ? "تم ✓" : "تنفيذ"}
+                        </button>
+                    </div>
+                `;
+            });
+
+            const refList = document.getElementById("referrals-list");
+            if (!data.referrals_list || data.referrals_list.length === 0) {
+                refList.innerHTML = "<p style='color:#64748b; font-size:13px;'>لم تقم بدعوة أي صديق بعد.</p>";
+            } else {
+                refList.innerHTML = "";
+                data.referrals_list.forEach(r => {
+                    const statusBadge = r.rewarded 
+                        ? `<span style="color:#22c55e; font-weight:bold;">✅ مكتملة (+0.01$)</span>` 
+                        : `<span style="color:#eab308;">⏳ ${r.ads}/10 إعلانات</span>`;
+                    refList.innerHTML += `
+                        <div class="ref-row">
+                            <span>👤 <b>${r.name}</b></span>
+                            ${statusBadge}
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        function handleTask(taskId, type, link, btn) {
+            if (btn.dataset.step !== "2") {
+                link.includes("t.me") ? tg.openTelegramLink(link) : tg.openLink(link);
+                btn.dataset.step = "2";
+                btn.innerText = type === "telegram" ? "تحقق ✓" : "رفع صورة 📸";
+                btn.style.background = "#eab308";
+                return;
+            }
+            if (type === "telegram") {
+                verifyTgTask(taskId, btn);
+            } else {
+                currentProofTaskId = taskId;
+                document.getElementById("proof-file").click();
+            }
+        }
+
+        async function verifyTgTask(taskId, btn) {
+            btn.disabled = true;
+            btn.innerText = "جاري التحقق...";
+            const fd = new FormData();
+            fd.append("user_id", userId);
+            fd.append("task_id", taskId);
+
+            const res = await fetch("/api/verify_tg_task", { method: "POST", body: fd });
+            const data = await res.json();
+            if (res.ok) {
+                tg.showAlert("✅ تم التحقق وإضافة 0.002$ لرصيدك!");
+                loadData();
+            } else {
+                tg.showAlert("❌ " + data.detail);
+                btn.disabled = false;
+                btn.innerText = "تحقق ✓";
+            }
+        }
+
+        async function uploadScreenshot() {
+            const fileInput = document.getElementById("proof-file");
+            if (!fileInput.files.length || !currentProofTaskId) return;
+
+            const fd = new FormData();
+            fd.append("user_id", userId);
+            fd.append("task_id", currentProofTaskId);
+            fd.append("file", fileInput.files[0]);
+
+            tg.showAlert("⏳ جاري رفع لقطة الشاشة...");
+            const res = await fetch("/api/submit_screenshot", { method: "POST", body: fd });
+            const data = await res.json();
+            if (res.ok) {
+                tg.showAlert("✅ تم إرسال الإثبات! ستُضاف 0.005$ فور المراجعة.");
+                loadData();
+            } else {
+                tg.showAlert("❌ " + data.detail);
+            }
+            fileInput.value = "";
+        }
+
+        function watchAd() {
+            const btn = document.getElementById("watch-btn");
+            btn.disabled = true;
+            let sec = 5;
+            btn.innerText = `⏳ يرجى الانتظار ${sec} ثوانٍ...`;
+
+            const timer = setInterval(async () => {
+                sec--;
+                if (sec > 0) {
+                    btn.innerText = `⏳ يرجى الانتظار ${sec} ثوانٍ...`;
+                } else {
+                    clearInterval(timer);
+                    const fd = new FormData();
+                    fd.append("user_id", userId);
+                    const res = await fetch("/api/watch_ad", { method: "POST", body: fd });
+                    if (res.ok) loadData();
+                    btn.disabled = false;
+                    btn.innerText = "▶️ مشاهدة إعلان الآن (+0.001$)";
+                }
+            }, 1000);
+        }
+
+        async function createTask() {
+            const fd = new FormData();
+            fd.append("user_id", userId);
+            fd.append("task_type", document.getElementById("t-type").value);
+            fd.append("title", document.getElementById("t-title").value);
+            fd.append("channel_username", document.getElementById("t-channel").value);
+            fd.append("link", document.getElementById("t-link").value);
+            fd.append("qty", document.getElementById("t-qty").value);
+
+            const res = await fetch("/api/create_task", { method: "POST", body: fd });
+            const data = await res.json();
+            if (res.ok) {
+                tg.showAlert("✅ تم نشر حملتك الترويجية بنجاح!");
+                document.getElementById("t-title").value = "";
+                document.getElementById("t-link").value = "";
+                loadData();
+            } else {
+                tg.showAlert(data.detail);
+            }
+        }
+
+        async function submitDeposit() {
+            const fd = new FormData();
+            fd.append("user_id", userId);
+            fd.append("method", document.getElementById("dep-method").value);
+            fd.append("amount", document.getElementById("dep-amount").value);
+            fd.append("tx_id", document.getElementById("dep-tx").value);
+
+            const res = await fetch("/api/deposit", { method: "POST", body: fd });
+            const data = await res.json();
+            if (res.ok) {
+                tg.showAlert("✅ تم إرسال طلب الإيداع للإدارة!");
+                document.getElementById("dep-tx").value = "";
+            } else {
+                tg.showAlert("❌ " + data.detail);
+            }
+        }
+
+        async function submitWithdraw() {
+            const fd = new FormData();
+            fd.append("user_id", userId);
+            fd.append("method", document.getElementById("wd-method").value);
+            fd.append("address", document.getElementById("wd-address").value);
+            fd.append("amount", document.getElementById("wd-amount").value);
+
+            const res = await fetch("/api/withdraw", { method: "POST", body: fd });
+            const data = await res.json();
+            if (res.ok) {
+                tg.showAlert("✅ تم إرسال طلب السحب للإدارة!");
+                document.getElementById("wd-amount").value = "";
+                loadData();
+            } else {
+                tg.showAlert("❌ " + data.detail);
+            }
+        }
+
+        updatePromoPricing();
+        loadData();
+    </script>
+</body>
+</html>
